@@ -1,0 +1,11 @@
+{
+  "name": "deskmate-platform",
+  "version": "1.0.0",
+  "description": "Deskmate: A Serverless Subject-Based Study Room Platform with Shared Focus Timers",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "author": "Vinod, Harsh, Shashi",
+  "license": "MIT"
+}

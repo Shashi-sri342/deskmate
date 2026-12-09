@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deskmate — Study Together. Stay Focused.</title>
+  <link rel="icon" type="image/png" href="assets/deskmate-logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/lamp-login.css" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <!-- =========================================================
+       STAGE 1: ANIMATED LAMP LOGIN INTERFACE
+       ========================================================= -->
+  <section id="lamp-login-stage" class="lamp-stage" aria-label="Deskmate Lamp Login">
+    <!-- Ambient starfield / floating study motes -->
+    <div class="ambient-bg" aria-hidden="true">
+      <div class="ambient-orb orb-1"></div>
+      <div class="ambient-orb orb-2"></div>
+      <canvas id="dust-canvas"></canvas>
+    </div>
+
+    <!-- Top floating controls -->
+    <div class="lamp-topbar">
+      <div class="lamp-brand-pill">
+        <span class="pulse-dot"></span>
+        <span>Deskmate Serverless v1.0</span>
+      </div>
+      <div class="lamp-topbar-actions">
+        <button id="sound-toggle-btn" class="ghost-pill" type="button" title="Toggle lamp click sound">
+          <span id="sound-icon">🔊</span>
+          <span class="hide-sm">Sound On</span>
+        </button>
+        <button id="lamp-quick-toggle" class="ghost-pill" type="button">
+          <span id="lamp-toggle-label">💡 Switch Lamp On</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="lamp-layout">
+      <!-- Left: Interactive Study Lamp + Desk Scene -->
+      <div class="lamp-scene-col">
+        <div class="lamp-wrapper" id="lamp-wrapper">
+          <!-- Volumetric Light Cone (appears when lamp turns ON) -->
+          <div class="light-cone" id="light-cone" aria-hidden="true"></div>
+          <div class="desk-glow" id="desk-glow" aria-hidden="true"></div>
+
+          <!-- Interactive SVG Study Lamp -->
+          <svg id="study-lamp-svg" viewBox="0 0 360 440" class="study-lamp-svg" role="img" aria-label="Interactive Study Lamp with pull cord">
+            <defs>
+              <linearGradient id="shadeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#2b336b" />
+                <stop offset="55%" stop-color="#171d45" />
+                <stop offset="100%" stop-color="#0d112b" />
+              </linearGradient>
+              <linearGradient id="shadeRim" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#6c2bd9" />
+                <stop offset="50%" stop-color="#a855f7" />
+                <stop offset="100%" stop-color="#6324e6" />
+              </linearGradient>
+              <linearGradient id="standGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#3a427a" />
+                <stop offset="50%" stop-color="#6068a6" />
+                <stop offset="100%" stop-color="#1d234a" />
+              </linearGradient>
+              <radialGradient id="bulbGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#fffbeb" />
+                <stop offset="45%" stop-color="#fde68a" />
+                <stop offset="80%" stop-color="#c084fc" stop-opacity="0.7" />
+                <stop offset="100%" stop-color="#7c3aed" stop-opacity="0" />
+              </radialGradient>
+              <filter id="glowFilter" x="-50%" y="-50%" width="200%" height="200%">
+                <feGaussianBlur stdDeviation="8" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- Desk Base Shadow -->
+            <ellipse cx="145" cy="406" rx="95" ry="12" fill="rgba(0,0,0,0.45)" />
+
+            <!-- Lamp Base -->
+            <path d="M88 400 C88 386, 202 386, 202 400 L208 407 C208 412, 82 412, 82 407 Z" fill="url(#shadeGrad)" stroke="#4c5596" stroke-width="1.5" />
+            <rect x="134" y="378" width="22" height="12" rx="4" fill="url(#standGrad)" />
+
+            <!-- Power / Mode indicator LED on base -->
+            <circle id="base-led" cx="145" cy="398" r="3.5" fill="#475569" />
+
+            <!-- Articulated Arm -->
+            <path d="M145 380 L105 245 L175 118" fill="none" stroke="url(#standGrad)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M145 380 L105 245 L175 118" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+
+            <!-- Arm Joints -->
+            <circle cx="105" cy="245" r="9" fill="#1b214d" stroke="#7c3aed" stroke-width="2.5" />
+            <circle cx="105" cy="245" r="3.5" fill="#c084fc" />
+            <circle cx="175" cy="118" r="8" fill="#1b214d" stroke="#7c3aed" stroke-width="2.5" />
+
+            <!-- Lamp Neck & Shade Cap -->
+            <path d="M175 118 L208 134" stroke="url(#standGrad)" stroke-width="8" stroke-linecap="round" />
+            <path d="M196 126 C206 112, 232 114, 240 128 Z" fill="#2c356d" stroke="#7c3aed" stroke-width="1.5" />
+
+            <!-- Bulb & Inner Glow (lights up when ON) -->
+            <ellipse id="bulb-halo" cx="222" cy="196" rx="44" ry="34" fill="url(#bulbGlow)" opacity="0" />
+            <path id="lamp-bulb" d="M208 182 C208 206, 236 206, 236 182 Z" fill="#475569" />
+
+            <!-- Lamp Shade -->
+            <path id="lamp-shade-body" d="M188 128 L254 128 L292 192 C264 202, 180 202, 152 192 Z"
+                  fill="url(#shadeGrad)" stroke="url(#shadeRim)" stroke-width="2" stroke-linejoin="round" />
+            <ellipse cx="222" cy="192" rx="70" ry="9" fill="#0d122e" stroke="#6c2bd9" stroke-width="1.5" opacity="0.92" />
+            <ellipse id="shade-inner-glow" cx="222" cy="192" rx="64" ry="7" fill="#fef08a" opacity="0" />
+
+            <!-- Dynamic Pull Cord (updated via physics in js/lamp.js) -->
+            <g id="pull-cord-group" class="pull-cord-hit">
+              <path id="cord-path" d="M244 194 Q244 245 244 295" fill="none" stroke="#c4b5fd" stroke-width="3" stroke-linecap="round" />
+              <!-- Bead chain / tassel -->
+              <circle id="cord-bead-1" cx="244" cy="240" r="2.5" fill="#ddd6fe" />
+              <circle id="cord-bead-2" cx="244" cy="266" r="2.5" fill="#ddd6fe" />
+              <!-- Pull Handle / Knob -->
+              <g id="cord-knob" transform="translate(244, 298)">
+                <circle r="18" fill="rgba(124, 58, 237, 0.16)" class="knob-pulse" />
+                <rect x="-7" y="-9" width="14" height="20" rx="7" fill="url(#shadeRim)" stroke="#ede9fe" stroke-width="1.6" />
+                <circle cx="0" cy="-2" r="2.5" fill="#ffffff" opacity="0.85" />
+              </g>
+            </g>
+
+            <!-- Small Desk Books & Coffee Mug Silhouette -->
+            <g opacity="0.88">
+              <rect x="38" y="384" width="66" height="12" rx="3" fill="#232b5c" stroke="#4f46e5" stroke-width="1" />
+              <rect x="44" y="372" width="54" height="12" rx="3" fill="#312e81" stroke="#8b5cf6" stroke-width="1" />
+              <rect x="234" y="378" width="26" height="24" rx="4" fill="#1e2552" stroke="#6366f1" stroke-width="1.2" />
+              <path d="M260 384 C269 384, 269 396, 260 396" fill="none" stroke="#6366f1" stroke-width="2" />
+            </g>
+          </svg>
+
+          <!-- Pull Instruction Badge -->
+          <div id="pull-hint" class="pull-hint">
+            <span class="pull-arrow">↓</span>
+            <span>Pull the cord or click to turn on the study lamp</span>
+          </div>
+        </div>
+
+        <!-- Deskmate Title & Intro Badge under Lamp -->
+        <div class="lamp-intro-copy">
+          <div class="intro-logo-badge">
+            <img src="assets/deskmate-logo.png" alt="Deskmate Logo" class="intro-logo-img" />
+          </div>
+          <p class="intro-subtitle">
+            Serverless Subject-Based Study Rooms with Shared Pomodoro Focus Timers
+          </p>
+        </div>
+      </div>
+
+      <!-- Right: Illuminated Login & Register Interface -->
+      <div class="login-card-col">
+        <div id="login-card" class="login-card lamp-off" aria-live="polite">
+          <!-- Unlit overlay message when lamp is OFF -->
+          <div id="card-dark-prompt" class="card-dark-prompt">
+            <div class="dark-lock-icon">🌙</div>
+            <h3>Your Study Desk is Dark</h3>
+            <p>Pull the hanging lamp cord to illuminate the Deskmate login portal.</p>
+            <button id="prompt-turn-on-btn" type="button" class="btn-purple-glow">
+              ✨ Pull Cord &amp; Switch On
+            </button>
+          </div>
+
+          <!-- Illuminated Form Content -->
+          <div class="login-card-inner">
+            <div class="card-header-brand">
+              <div class="mini-logo-wrap">
+                <img src="assets/deskmate-logo.png" alt="Deskmate" />
+              </div>
+              <div>
+                <h1 class="login-title">Welcome to <span class="text-purple">Deskmate</span></h1>
+                <p class="login-sub">Study Together. Stay Focused.</p>
+              </div>
+            </div>
+
+            <!-- Sign In / Create Account Switcher -->
+            <div class="auth-tabs" role="tablist">
+              <button type="button" class="auth-tab active" data-auth-tab="signin" role="tab" aria-selected="true">Sign In</button>
+              <button type="button" class="auth-tab" data-auth-tab="signup" role="tab" aria-selected="false">Create Account</button>
+            </div>
+
+            <!-- SIGN IN FORM -->
+            <form id="signin-form" class="auth-form" autocomplete="on" novalidate>
+              <div class="form-field">
+                <label for="login-username">Username</label>
+                <div class="input-wrap">
+                  <span class="input-icon">👤</span>
+                  <input id="login-username" type="text" placeholder="Enter your username (e.g. Shashi)" required />
+                </div>
+              </div>
+
+              <div class="form-field">
+                <div class="label-row">
+                  <label for="login-password">Password</label>
+                  <button type="button" id="forgot-pass-btn" class="link-btn">Forgot password?</button>
+                </div>
+                <div class="input-wrap">
+                  <span class="input-icon">🔒</span>
+                  <input id="login-password" type="password" placeholder="Enter your password" required />
+                  <button type="button" class="toggle-pass-btn" data-target="login-password" aria-label="Toggle password visibility">👁️</button>
+                </div>
+              </div>
+
+              <div class="form-row-between">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="remember-me" checked />
+                  <span>Remember my desk session</span>
+                </label>
+                <span class="cognito-badge" title="Protected by Amazon Cognito">🛡️ Cognito Auth</span>
+              </div>
+
+              <p id="login-error" class="form-error hidden" role="alert"></p>
+
+              <button type="submit" id="signin-submit-btn" class="btn-primary-full">
+                <span>Enter Study Dashboard</span>
+                <span class="btn-arrow">→</span>
+              </button>
+
+              <!-- 1-Click Demo Profiles for Final Year Project Demo -->
+              <div class="demo-accounts">
+                <span class="demo-label">Quick Demo Login:</span>
+                <div class="demo-chips">
+                  <button type="button" class="demo-chip" data-user="Shashi" data-pass="deskmate@123" data-subject="Java Programming">Shashi</button>
+                  <button type="button" class="demo-chip" data-user="Vinod" data-pass="deskmate@123" data-subject="Operating Systems">Vinod</button>
+                  <button type="button" class="demo-chip" data-user="Harsh" data-pass="deskmate@123" data-subject="Cloud Computing">Harsh</button>
+                  <button type="button" class="demo-chip" data-user="Alex" data-pass="deskmate@123" data-subject="Java Programming">Alex</button>
+                </div>
+              </div>
+            </form>
+
+            <!-- SIGN UP FORM -->
+            <form id="signup-form" class="auth-form hidden" novalidate>
+              <div class="form-field">
+                <label for="reg-username">Public Display Name (Privacy Protected)</label>
+                <div class="input-wrap">
+                  <span class="input-icon">✨</span>
+                  <input id="reg-username" type="text" placeholder="Display name shown in rooms" required />
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="reg-subject">Primary Study Subject</label>
+                <div class="input-wrap">
+                  <span class="input-icon">📚</span>
+                  <select id="reg-subject">
+                    <option value="Java Programming">Java Programming</option>
+                    <option value="Python">Python</option>
+                    <option value="Operating Systems">Operating Systems</option>
+                    <option value="Cloud Computing">Cloud Computing</option>
+                    <option value="DBMS">DBMS</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-field">
+                <label for="reg-password">Password</label>
+                <div class="input-wrap">
+                  <span class="input-icon">🔒</span>
+                  <input id="reg-password" type="password" placeholder="Create a strong password (min 6 chars)" required />
+                  <button type="button" class="toggle-pass-btn" data-target="reg-password" aria-label="Toggle password visibility">👁️</button>
+                </div>
+              </div>
+
+              <p id="signup-error" class="form-error hidden" role="alert"></p>
+
+              <button type="submit" class="btn-primary-full">
+                <span>Create Display-Only Profile</span>
+                <span class="btn-arrow">→</span>
+              </button>
+            </form>
+
+            <div class="card-footer-meta">
+              <span>Privacy-First: Display-Name-Only • No Video/Screen Share</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Transition Portal Overlay (plays during login) -->
+  <div id="login-transition-overlay" class="transition-overlay hidden" aria-hidden="true">
+    <div class="transition-card">
+      <div class="transition-spinner-ring">
+        <img src="assets/deskmate-logo.png" alt="Deskmate" />
+      </div>
+      <h2 id="transition-title">Signing in via Amazon Cognito...</h2>
+      <p id="transition-sub">Syncing API Gateway WebSocket &amp; Shared Study Rooms</p>
+      <div class="transition-progress-track">
+        <div class="transition-progress-fill" id="transition-progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       STAGE 2: FULL DESKMATE APPLICATION SHELL
+       ========================================================= -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" class="sidebar-backdrop hidden"></div>
+
+    <!-- Left Dark Navy Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
+        <!-- Crisp Vector Deskmate Logo on Dark Navy -->
+        <div class="sidebar-logo-svg">
+          <svg viewBox="0 0 120 82" class="brand-mark-svg" aria-hidden="true">
+            <!-- Stopwatch Outer -->
+            <rect x="53" y="4" width="14" height="6" rx="3" fill="#ffffff" />
+            <path d="M31 44 A29 29 0 1 1 89 44" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" />
+            <!-- Purple Timer Arc -->
+            <path d="M60 15 A29 29 0 0 1 86 35" fill="none" stroke="#8b5cf6" stroke-width="5.5" stroke-linecap="round" />
+            <!-- Timer Hand -->
+            <line x1="60" y1="42" x2="72" y2="28" stroke="#c4b5fd" stroke-width="3.2" stroke-linecap="round" />
+            <circle cx="60" cy="42" r="3" fill="#ffffff" />
+            <!-- Spark lines -->
+            <line x1="94" y1="22" x2="103" y2="14" stroke="#8b5cf6" stroke-width="3.2" stroke-linecap="round" />
+            <line x1="97" y1="30" x2="108" y2="27" stroke="#8b5cf6" stroke-width="3.2" stroke-linecap="round" />
+            <!-- Three Students -->
+            <circle cx="36" cy="46" r="7" fill="#e2e8f0" />
+            <path d="M23 66 C23 56, 49 56, 49 66 Z" fill="#cbd5e1" />
+            <circle cx="84" cy="46" r="7" fill="#e2e8f0" />
+            <path d="M71 66 C71 56, 97 56, 97 66 Z" fill="#cbd5e1" />
+            <circle cx="60" cy="48" r="7.5" fill="#ffffff" />
+            <!-- Laptop + Book -->
+            <polygon points="43,58 77,58 72,73 48,73" fill="#6d28d9" stroke="#ffffff" stroke-width="1.5" />
+            <path d="M16 74 Q38 66 60 76 Q82 66 104 74" fill="none" stroke="#8b5cf6" stroke-width="4" stroke-linecap="round" />
+            <path d="M16 78 Q38 71 60 80 Q82 71 104 78" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="sidebar-brand-text">
+          <span class="brand-name">Desk<span class="brand-accent">mate</span></span>
+          <span class="brand-tagline">Study Together. Stay Focused.</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">🏠</span>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-view="explore">
+          <span class="nav-icon">🔍</span>
+          <span>Explore Rooms</span>
+        </button>
+        <button class="nav-item" data-view="my-rooms">
+          <span class="nav-icon">👥</span>
+          <span>My Rooms</span>
+        </button>
+        <button class="nav-item" data-view="focus-timer">
+          <span class="nav-icon">⏱️</span>
+          <span>Focus Timer</span>
+          <span class="nav-live-pill hidden" id="sidebar-live-pill">LIVE</span>
+        </button>
+        <button class="nav-item" data-view="video-call">
+          <span class="nav-icon">📹</span>
+          <span>Video Call</span>
+        </button>
+        <button class="nav-item" data-view="goals">
+          <span class="nav-icon">🎯</span>
+          <span>My Goals</span>
+        </button>
+        <button class="nav-item" data-view="analytics">
+          <span class="nav-icon">📊</span>
+          <span>Analytics</span>
+        </button>
+        <button class="nav-item" data-view="history">
+          <span class="nav-icon">🕒</span>
+          <span>Study History</span>
+        </button>
+        <button class="nav-item" data-view="achievements">
+          <span class="nav-icon">🏆</span>
+          <span>Achievements</span>
+        </button>
+        <button class="nav-item" data-view="assistant">
+          <span class="nav-icon">✨</span>
+          <span>AI Study Assistant</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <span class="nav-icon">⚙️</span>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <!-- Bottom Streak Promo Card (matches screenshot) -->
+      <div class="sidebar-streak-card">
+        <div class="streak-rocket">🚀</div>
+        <h4>Keep Going!</h4>
+        <p>You're on a <strong id="sidebar-streak-days">7 day</strong> streak! 🔥</p>
+        <div class="streak-mini-bar"><div class="streak-mini-fill" style="width: 82%"></div></div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="main-column">
+      <!-- Top Header Bar -->
+      <header class="top-header">
+        <div class="header-left">
+          <button id="mobile-menu-btn" class="mobile-menu-btn" aria-label="Open menu">☰</button>
+          <div class="search-box">
+            <span class="search-icon">🔍</span>
+            <input id="global-search" type="text" placeholder="Search study rooms, subjects..." />
+          </div>
+        </div>
+
+        <div class="header-right">
+          <div class="ws-status-pill" title="AWS API Gateway WebSocket Synchronized">
+            <span class="ws-dot"></span>
+            <span class="hide-md">WebSocket Synced</span>
+          </div>
+
+          <div class="notif-wrapper">
+            <button id="notif-btn" class="icon-circle-btn" aria-label="Notifications">
+              <span>🔔</span>
+              <span id="notif-badge" class="notif-badge">3</span>
+            </button>
+            <div id="notif-popover" class="popover-menu hidden">
+              <div class="popover-header">
+                <strong>Notifications</strong>
+                <button id="mark-notifs-read" class="link-btn-sm" type="button">Mark all read</button>
+              </div>
+              <div id="notif-list" class="notif-list"></div>
+            </div>
+          </div>
+
+          <div class="user-menu-wrapper">
+            <button id="user-menu-btn" class="user-chip-btn" type="button">
+              <div class="user-avatar" id="header-avatar">S</div>
+              <span class="user-name" id="header-username">Shashi</span>
+              <span class="caret">⌄</span>
+            </button>
+            <div id="user-popover" class="popover-menu hidden">
+              <div class="user-popover-info">
+                <strong id="popover-username">Shashi</strong>
+                <small>Display-Name-Only Profile</small>
+              </div>
+              <button type="button" class="popover-item" data-nav="settings">⚙️ Profile &amp; Architecture</button>
+              <button type="button" class="popover-item" id="back-to-lamp-btn">💡 Return to Lamp Login</button>
+              <button type="button" class="popover-item danger" id="logout-btn">🚪 Sign Out</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- Dynamic Active View Area -->
+      <main id="view-container" class="view-container"></main>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODALS & TOASTS
+       ========================================================= -->
+  <div id="modal-backdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box" id="modal-box">
+      <div class="modal-header">
+        <h3 id="modal-title">Modal</h3>
+        <button id="modal-close-btn" class="modal-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Scripts -->
+  <script src="js/data.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/lamp.js"></script>
+  <script src="js/videocall.js"></script>
+  <script src="js/views.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
